@@ -13,6 +13,7 @@ Data-safety fixes found by an independent red-team review (details in DEVLOG.md)
 - One unreadable file no longer blocks everything; it is listed and the rest is copied. Real error messages are shown.
 - A rejected password is not sent again and again (protects against Synology's auto-block).
 - The rsync-service check is now a hint instead of a blocker.
+- Fixed a bug found in round 2: the last already-existing file could be missed when comparing with the NAS.
 - Smaller hardening: QuickConnect redirects only to quickconnect.to hosts, same-named folders are refused, symlink sources are reported, SSH forwarding is switched off.
 
 ## 1.0.0 - 2026-12-04

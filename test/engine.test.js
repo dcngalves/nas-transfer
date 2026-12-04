@@ -9,6 +9,17 @@ assert.deepStrictEqual(T.parseProgress('      1,234,567  45%  1.20MB/s    0:00:1
 assert.strictEqual(T.keepBothName('IMP/2021/scan.tif'), 'IMP/2021/scan (2).tif');
 assert.strictEqual(T.keepBothName('IMP/2021/scan.tif', 3), 'IMP/2021/scan (3).tif');
 
+// remote "stat" output parsing: the last existing file must be found (this was a real bug: it got a trailing newline in its name)
+{
+  const ssh = require('../lib/ssh');
+  const one = ssh.parseStat('10|100|./one.txt\n');
+  assert(one.has('one.txt') && one.size === 1, 'single existing file found');
+  const two = ssh.parseStat('10|100|./a/one.txt\n20|200|./a/two.txt\n');
+  assert(two.has('a/one.txt') && two.has('a/two.txt') && two.size === 2, 'two existing files found, none with a stray newline');
+  const nl = ssh.parseStat('5|1|./a\nb.txt\n7|2|./c.txt\n');
+  assert(nl.has('a\nb.txt') && nl.has('c.txt') && nl.size === 2, 'a name containing a line break still works');
+  assert.strictEqual(ssh.parseStat('').size, 0);
+}
 const mk = (...p) => { const d = path.join(...p); fs.mkdirSync(d, { recursive: true }); return d; };
 const w = (f, c) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, c); };
 const r = (f) => fs.readFileSync(f, 'utf8');

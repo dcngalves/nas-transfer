@@ -33,6 +33,14 @@ A separate tester session reviewed 1.0.0 against a lab with a fake `ssh` (the re
 | NT-08 | The check for the rsync service (port 873) blocked users, but the app copies over SSH | Now a hint, not a blocker |
 | NT-10, 12, 13, 14, 16 | QuickConnect followed any host; symlink source said "already on the NAS"; a file named `__proto__` turned Skip into Overwrite; same-named folders shared answers; remote `stat` without `--` | Fixed. Also: SSH forwarding switched off, Stop button in the pop-up |
 
+Round 2 of the review (same day) found a new high-severity bug in the fix itself:
+
+| ID | Problem | Fix |
+|---|---|---|
+| NT-20 High | When reading the NAS's file sizes, the last existing file got a stray line break added to its name, so it was not found and was treated as "new": no pop-up, no overwrite, but the app still reported it as copied | The stray line break is ignored. Tests now cover one and several existing files |
+| NT-21 | Empty folders are no longer created on the NAS (only folders containing a copied file) | Known, not fixed |
+| NT-22 | A leftover `.nastx-partial` file can stay after a cancelled copy that was later resumed (seen with openrsync in the lab) | Known, not fixed. To check on the real NAS. The leftover is harmless but takes space |
+
 The engine test now covers: unusual names, an interrupted copy, files that appear after the plan, Stop before the copy, keep-both numbering, same-named folders, symlinks and unreadable folders.
 
 Not fixed in 1.0.1 (known, lower risk):
