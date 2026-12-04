@@ -67,7 +67,7 @@ To share the app: run `npm run package`, then attach `dist/NAS-Transfer-<version
 
 ## Honest status
 
-- Tested with a one Synology NAS (DSM 7.2) over Tailscale: sign-in, folder browsing, and a small file copy. The "file already exists" dialog was fixed afterwards and is not yet confirmed on the real NAS.
+- Tested with one Synology NAS (DSM 7.2) over Tailscale: sign-in, folder browsing, and a small file copy. The "file already exists" dialog was fixed afterwards and is not yet confirmed on the real NAS.
 - Not yet tested on a multi-hour copy, on other Synology models, or on Apple Intel Macs.
 - The built app is unsigned. A proper signed and notarised release needs an Apple Developer account.
 - Mac only (Apple Silicon build). Synology only: other NAS brands are untested because the author cannot test them. See "Synology only, for now".
