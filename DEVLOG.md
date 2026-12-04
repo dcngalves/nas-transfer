@@ -17,6 +17,10 @@ The fix was to stop using Finder and use `rsync` over SSH instead, which can res
 
 ## Log
 
+### 1.1.3 (2026-12-04): wording
+
+The author read "Update if newer: Copy only when the Mac file is newer" as meaning missing files would not be added. The mode does add them; only the description was unclear, and is now fixed.
+
 ### 1.1.2 (2026-12-04): guide text, security policy, history clean-up
 
 A fourth review round of the published code (fresh clone, release zip, history) found no new code bugs and a few publishing issues:

@@ -3,6 +3,9 @@
 To release a new version: change `"version"` in `package.json`, add a section here, run `npm run package`.
 The number shows on the app's first page and in the app's Info window.
 
+## 1.1.3 - 2026-12-04
+- Clearer wording: "Update if newer" says it also adds files that are not on the NAS yet. No change to how copying works.
+
 ## 1.1.2 - 2026-12-04
 Guide text and documentation only; no change to how copying works.
 - The in-app guide now says SSH is the only NAS setting needed (rsync service only if a copy says it is not running), recommends a dedicated DSM user, SSH off when idle, and no router port-forwarding.
