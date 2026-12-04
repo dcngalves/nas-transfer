@@ -3,6 +3,9 @@
 To release a new version: change `"version"` in `package.json`, add a section here, run `npm run package`.
 The number shows on the app's first page and in the app's Info window.
 
+## 1.1.1 - 2026-12-04
+- Fixed: the Tailscale check could say "not connected (Unknown)" while Tailscale was running. It now tries every Tailscale command location and, if none answers, looks for the Mac's Tailscale address instead.
+
 ## 1.1.0 - 2026-12-04
 Checks that the copy is really complete, plus the remaining items from the red-team review.
 - After every copy the app checks each file on the NAS: it must exist, have the same size, and (option, on by default) have the same checksum as the Mac file. Missing, wrong-size and damaged files are listed by name.
