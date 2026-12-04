@@ -15,6 +15,19 @@ A simple Mac app for moving large files and folders to a **Synology NAS**, inclu
 2. Drag **NAS Transfer** into your Applications folder.
 3. The first time, **right-click the app and choose Open**, then click Open again. macOS shows a warning because this app is not signed by Apple. You only need to do this once.
 
+## Synology only, for now
+
+This app has only been built and tested with **Synology** NAS. Other brands (QNAP, TrueNAS, Unraid, a plain Linux server and so on) are **not supported and not tested**, because the author has no way to test them.
+
+You are welcome to take the code and make your own version for another NAS. Where to look:
+
+- `lib/checks.js`: the connection checks and the QuickConnect lookup. QuickConnect is Synology's own service.
+- `lib/ssh.js`: the NAS folder browser. It currently lists Synology volumes (`/volume1`, `/volume2` and so on) and hides Synology system folders.
+- `renderer/index.html` and `renderer/app.js`: the "Choose your provider" page and the wording about DSM.
+- `lib/transfer.js`: the copy engine. It uses plain SSH and rsync and is not tied to Synology, but it has only been exercised against a Synology.
+
+See "Build it yourself" below. If you get another brand working, pull requests are welcome.
+
 ## What you need on the NAS side (one time)
 
 In DSM (the Synology web page):
@@ -50,5 +63,5 @@ To share the app: run `npm run package`, then attach `dist/NAS-Transfer-<version
 - Tested with a one Synology NAS (DSM 7.2) over Tailscale: sign-in, folder browsing, and a small file copy. The "file already exists" dialog was fixed afterwards and is not yet confirmed on the real NAS.
 - Not yet tested on a multi-hour copy, on other Synology models, or on Apple Intel Macs.
 - The built app is unsigned. A proper signed and notarised release needs an Apple Developer account.
-- Mac only (Apple Silicon build). Synology only (other providers are possible later).
+- Mac only (Apple Silicon build). Synology only: other NAS brands are untested because the author cannot test them. See "Synology only, for now".
 - Licence: MIT. See LICENSE. Version history: CHANGELOG.md. Problems found and fixed, and what is still untested: DEVLOG.md.

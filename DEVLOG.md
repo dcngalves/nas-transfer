@@ -51,7 +51,7 @@ Security review (done before release):
 - No 2-step verification: signing in over SSH does not trigger DSM's "Approve on phone". The sign-in page says so. Anyone with the NAS password and network access can already do the same with plain `ssh`.
 - No Pause button, only Stop. rsync cannot be paused cleanly, but Stop followed by Start resumes (partly copied files are kept).
 - Questions about clashing files come after the comparison and before copying, because rsync cannot ask in the middle of a run.
-- Mac only, Synology only, Apple Silicon build only for now.
+- Mac only, Synology only, Apple Silicon build only for now. Synology is the only NAS the author can test, so it is the only one claimed to work. Other brands are untested; anyone can fork the code and adapt it (see "Synology only, for now" in the README).
 
 ## Still not tested
 
@@ -62,6 +62,7 @@ Please treat these as open until someone has tried them and written the result h
 - Stop followed by Start (resume) on a real copy.
 - The "rsync enabled" connection check. It looks for the rsync service on port 873, which is a guess. A working copy only needs rsync over SSH, so this check may show red when everything works. Not yet confirmed.
 - Other Synology models and DSM versions, QuickConnect IDs of other kinds of NAS, and accounts with unusual permissions.
+- Any NAS that is not a Synology. The code is not written for them and nobody has tried.
 - Intel Macs (the release is built for Apple Silicon).
 - Folder names with unusual characters on the NAS, and very large numbers of files.
 - The app is unsigned and not notarised by Apple, so macOS shows a warning on first open (right-click, Open).
