@@ -3,6 +3,13 @@
 To release a new version: change `"version"` in `package.json`, add a section here, run `npm run package`.
 The number shows on the app's first page and in the app's Info window.
 
+## 1.1.2 - 2026-12-04
+Guide text and documentation only; no change to how copying works.
+- The in-app guide now says SSH is the only NAS setting needed (rsync service only if a copy says it is not running), recommends a dedicated DSM user, SSH off when idle, and no router port-forwarding.
+- Added SECURITY.md and the font licence text (LICENSE-FONTS.txt).
+- Repository history tidied (an early commit carried a personal email address; it was replaced by GitHub's private address).
+- 1.0.0 and 1.0.1 are marked superseded.
+
 ## 1.1.1 - 2026-12-04
 - Fixed: the Tailscale check could say "not connected (Unknown)" while Tailscale was running. It now tries every Tailscale command location and, if none answers, looks for the Mac's Tailscale address instead.
 

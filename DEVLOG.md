@@ -17,6 +17,15 @@ The fix was to stop using Finder and use `rsync` over SSH instead, which can res
 
 ## Log
 
+### 1.1.2 (2026-12-04): guide text, security policy, history clean-up
+
+A fourth review round of the published code (fresh clone, release zip, history) found no new code bugs and a few publishing issues:
+- PB-01/02: the guide and README told users to enable the rsync service (not used) and to use their normal DSM account. Now SSH only; a dedicated limited DSM user, SSH off when idle, firewall limited to Tailscale and home, no port-forwarding, Auto Block.
+- PB-03/04/06: added SECURITY.md, the Inter/Manrope licence text, and the zip's SHA-256 in the release notes.
+- An early commit (a web edit of the README) carried the author's personal email. Its author and committer were rewritten to the GitHub private address, tags v1.0.0 and v1.1.1 re-pointed, force-pushed, a backup bundle kept outside the repository. The rewritten files are identical; only that commit's author changed (commit ids from it onward changed). The repository is private.
+- The v1.0.0 release is marked superseded. No v1.0.1 release was ever published.
+- Still open: NT-11 (not notarised), NT-18/19 (approximate progress). The checksum check and host-key prompt were tried by the author on the real NAS, who reported everything good (no detailed results recorded), but long copies and dropped connections are still unproven.
+
 ### 1.1.0 (2026-12-04): verification and the remaining review items
 
 Requested by the author: after a copy, prove that nothing is missing or damaged.
