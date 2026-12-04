@@ -150,6 +150,32 @@ const noop = () => {};
     log('interrupted overwrite keeps the old copy (half file goes to .nastx-partial)');
   }
 
+  // ---- empty folders are created; the result is checked (missing / wrong size / same size but damaged) ----
+  {
+    const src = path.join(root, 'V'), dst = mk(root, 'dstV');
+    w(path.join(src, 'a.txt'), 'alpha content'); w(path.join(src, 'sub', 'b.bin'), 'beta content 12345'); w(path.join(src, 'c.txt'), 'gamma');
+    mk(src, 'empty one', 'inner empty');
+    const opts = { mode: 'over', excludeJunk: true };
+    const p = await T.plan({ sources: [src], destDir: dst, opts });
+    assert.deepStrictEqual(p.emptyDirs, ['V/empty one/inner empty'], 'empty folder found by the plan');
+    const res = await T.run({ plan: p, decisions: [], destDir: dst, opts }, noop);
+    assert(fs.existsSync(path.join(dst, 'V', 'empty one', 'inner empty')), 'empty folder created');
+    assert.strictEqual(res.copiedFiles.length, 3);
+    const ok = await T.verify({ files: res.copiedFiles, destDir: dst, deep: true }, noop);
+    assert(ok.ok && ok.passed === 3 && ok.deepChecked === 3, 'a good copy passes size and checksum');
+    fs.writeFileSync(path.join(dst, 'V', 'a.txt'), 'alpha CONTENT');            // same size, different bytes
+    fs.writeFileSync(path.join(dst, 'V', 'sub', 'b.bin'), 'short');            // wrong size
+    fs.rmSync(path.join(dst, 'V', 'c.txt'));                                    // missing
+    const bad = await T.verify({ files: res.copiedFiles, destDir: dst, deep: true }, noop);
+    assert(!bad.ok);
+    assert.deepStrictEqual(bad.missing, ['V/c.txt']);
+    assert.strictEqual(bad.wrongSize.length, 1); assert.strictEqual(bad.wrongSize[0].rel, 'V/sub/b.bin');
+    assert.deepStrictEqual(bad.mismatch, ['V/a.txt'], 'damage that keeps the same size is only caught by the checksum');
+    const quick = await T.verify({ files: res.copiedFiles, destDir: dst, deep: false }, noop);
+    assert(quick.mismatch.length === 0 && quick.missing.length === 1, 'quick check sees missing and wrong size, not same-size damage');
+    log('empty folders created; verify catches missing, wrong size and same-size damage');
+  }
+
   console.log('ALL ENGINE TESTS PASSED');
   fs.rmSync(root, { recursive: true, force: true });
 })().catch(e => { console.error('FAIL', e); process.exit(1); });

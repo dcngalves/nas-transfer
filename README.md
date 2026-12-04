@@ -4,7 +4,8 @@ A simple Mac app for moving large files and folders to a **Synology NAS**, inclu
 
 - Drag and drop files, then pick the destination folder on the NAS.
 - Uses your Mac's built-in `ssh` and `rsync`, so a copy that is interrupted resumes where it stopped.
-- **Never deletes anything on the NAS.**
+- **Never deletes your files on the NAS.** (It only removes its own hidden half-copy leftovers.)
+- Checks every file after copying (size and checksum) and lists anything missing or damaged. It can also check an existing folder without copying.
 - Asks what to do when a file already exists (overwrite, skip, keep both), or you can set a rule.
 - Checks every step of the connection first and tells you how to fix a red cross.
 - Your password is typed into the app only. It is kept in memory while the app is open and is never saved.

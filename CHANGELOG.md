@@ -3,6 +3,16 @@
 To release a new version: change `"version"` in `package.json`, add a section here, run `npm run package`.
 The number shows on the app's first page and in the app's Info window.
 
+## 1.1.0 - 2026-12-04
+Checks that the copy is really complete, plus the remaining items from the red-team review.
+- After every copy the app checks each file on the NAS: it must exist, have the same size, and (option, on by default) have the same checksum as the Mac file. Missing, wrong-size and damaged files are listed by name.
+- New option "Only check, do not copy": compares folders you add with what is already on the NAS and reports problems. Changes nothing.
+- First sign-in to a NAS shows its security fingerprint and asks you to trust it. A NAS that later presents a different key is refused.
+- Empty folders are now created on the NAS.
+- Leftover hidden half-copies (`.nastx-partial`) of files that were copied and checked are removed.
+- Closing the window during a copy asks for confirmation.
+- The sign-in helper only answers password questions.
+
 ## 1.0.1 - 2026-12-04
 Data-safety fixes found by an independent red-team review (details in DEVLOG.md). Everyone on 1.0.0 should update.
 - An interrupted copy can no longer leave a half-copied file under its real name, or replace a good file on the NAS with a broken one.

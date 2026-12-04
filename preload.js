@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('api', {
   pathOf: (file) => webUtils.getPathForFile(file),
   plan: (a) => ipcRenderer.invoke('transfer:plan', a),
   run: (a) => ipcRenderer.invoke('transfer:run', a),
+  verify: (a) => ipcRenderer.invoke('transfer:verify', a),
   stop: () => ipcRenderer.invoke('transfer:stop'),
   onEvent: (cb) => ipcRenderer.on('transfer:event', (_e, t, d) => cb(t, d))
 });

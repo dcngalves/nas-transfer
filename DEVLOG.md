@@ -17,6 +17,16 @@ The fix was to stop using Finder and use `rsync` over SSH instead, which can res
 
 ## Log
 
+### 1.1.0 (2026-12-04): verification and the remaining review items
+
+Requested by the author: after a copy, prove that nothing is missing or damaged.
+
+- New `verify` step (in `lib/transfer.js`). Size check is always done; the checksum check (sha256, or md5 if the NAS has no sha256sum) is on by default and computes the hash separately on the Mac and on the NAS. Same-size damage is only caught by the checksum; the test proves it.
+- "Only check" mode reuses the plan to compare a Mac folder against what is already on the NAS without copying.
+- NT-09 fixed: fingerprint shown and confirmed on first sign-in, then `StrictHostKeyChecking yes`. NT-15 fixed (confirm on close). NT-17 reduced: askpass answers only password prompts. NT-21 fixed (empty folders created). NT-22 fixed: leftovers of verified files are removed with `rm -f` on our own `.nastx-partial` path only, then `rmdir` (which cannot remove a non-empty folder).
+- Not tested on the real NAS yet: the remote `xargs -0 -n 1 sh -c 'sha256sum'` command, speed of checksums on the NAS for tens of GB, the host-key prompt. Local tests pass.
+- Still open: NT-11 (not notarised, no asar, RunAsNode fuse), NT-18/19 (progress approximate).
+
 ### 1.0.1 (2026-12-04): fixes from the red-team review
 
 A separate tester session reviewed 1.0.0 against a lab with a fake `ssh` (the real NAS was not contacted) and found three high-severity data-safety bugs. All three were real and are fixed. Full report: `SECURITY_REPORT.md` (kept outside this repository for now).
@@ -90,7 +100,7 @@ Security review (done before release):
 
 ## Still not tested
 
-- Everything changed in 1.0.1 on the real NAS: the file comparison, `--files-from`, the hidden `.nastx-partial` folder (does Synology's rsync accept it?), Keep both numbering, and Stop at each stage.
+- Everything changed in 1.0.1 and 1.1.0 on the real NAS (including the new checksum check and host-key prompt): the file comparison, `--files-from`, the hidden `.nastx-partial` folder (does Synology's rsync accept it?), Keep both numbering, and Stop at each stage.
 Please treat these as open until someone has tried them and written the result here.
 
 - A long copy (hours) over a slow link, and how it behaves when the connection really drops. The retry and resume code exists and is covered by a local test, but has not been seen on a real dropped connection.

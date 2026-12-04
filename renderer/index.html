@@ -308,10 +308,12 @@ button,input,select,a{-webkit-app-region:no-drag}
         <div>
           <h2>Safety</h2>
           <div class="opts">
-            <label class="opt"><input type="checkbox" checked disabled><span><b>Never delete anything on the NAS<em class="lock">always on</em></b><span>Files on the NAS that are not on your Mac stay untouched.</span></span></label>
+            <label class="opt"><input type="checkbox" checked disabled><span><b>Never delete your files on the NAS<em class="lock">always on</em></b><span>Files on the NAS that are not on your Mac stay untouched.</span></span></label>
             <label class="opt"><input type="checkbox" id="exDs" checked><span><b>Leave out .DS_Store and ._ files</b><span>Hidden Mac clutter that is not worth copying.</span></span></label>
             <label class="opt"><input type="checkbox" id="resume" checked><span><b>Resume if the connection drops</b><span>Keeps partly copied files so the next try continues.</span></span></label>
+            <label class="opt"><input type="checkbox" id="deep" checked><span><b>Check every file afterwards</b><span>Compares size and a checksum of each file on the Mac and on the NAS. Slower for very large copies, but proves nothing is missing or damaged.</span></span></label>
             <label class="opt"><input type="checkbox" id="dry"><span><b>Preview only (dry run)</b><span>Shows what would be copied, changes nothing.</span></span></label>
+            <label class="opt"><input type="checkbox" id="vonly"><span><b>Only check, do not copy</b><span>Compares the items you added with what is already on the NAS and reports anything missing or different. Changes nothing.</span></span></label>
           </div>
         </div>
       </div>
@@ -332,6 +334,7 @@ button,input,select,a{-webkit-app-region:no-drag}
     <section class="screen" id="finish" hidden>
       <div class="done"><div class="ico"><svg class="i"><use href="#i-check"/></svg></div><h1 id="fTitle">Transfer finished</h1><p class="lead" style="margin:0 auto" id="fSub"></p>
         <div class="sum" id="sum"></div>
+        <div id="fRep" style="text-align:left;margin:16px auto 0;max-width:640px"></div>
         <button class="btn pri" id="again">Send more files</button></div>
     </section>
   </main>

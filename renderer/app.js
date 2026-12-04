@@ -87,10 +87,16 @@ $('#ip').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDe
 /* ---- sign in ---- */
 ['#user', '#pw'].forEach(s => $(s).addEventListener('input', nav));
 $('#pw').addEventListener('keydown', e => { if (e.key === 'Enter' && !$('#next').disabled) signIn(); });
-async function signIn() {
+async function signIn(trust) {
   busy = true; nav(); $('#loginErr').innerHTML = ''; stat($('#loginStat'), 'run', 'Signing in…');
-  const r = await api.connect({ host, user: $('#user').value, password: $('#pw').value });
+  const r = await api.connect({ host, user: $('#user').value, password: $('#pw').value, trustPrints: trust });
   busy = false;
+  if (r.needsTrust) {
+    stat($('#loginStat'), 'run', 'First time with this NAS');
+    $('#loginErr').innerHTML = `<div class="errbox" style="background:var(--panel);border-color:var(--line)"><b>Is this really your NAS?</b><br>This Mac has not met this NAS before. Its security fingerprint is:<br><code style="word-break:break-all">${r.prints.map(esc).join('<br>')}</code><br>If you can, compare it with DSM (Control Panel &gt; Terminal &amp; SNMP). If it is your own NAS on your own Tailscale network, it is safe to trust. <br><button class="btn pri" id="trustBtn" style="margin-top:8px">Trust this NAS and sign in</button></div>`;
+    $('#trustBtn').onclick = () => signIn(r.prints);
+    nav(); return;
+  }
   if (!r.ok) { stat($('#loginStat'), 'bad', 'Sign-in failed'); $('#loginErr').innerHTML = `<div class="errbox">${esc(r.error)}</div>`; nav(); return; }
   $('#pw').value = ''; clearStat($('#loginStat')); go('setup');
 }
@@ -159,10 +165,13 @@ api.onEvent((type, d) => {
   else if (type === 'file') logLine('Copying ' + d.name);
   else if (type === 'file-done') logLine('Done: ' + d.name, 's');
   else if (type === 'log') logLine(d.text, 'skip');
+  else if (type === 'verify-start') { total = 1; render(0); $('#pTitle').textContent = 'Checking every file…'; $('#sz').textContent = ''; $('#spd').textContent = ''; $('#eta').textContent = ''; logLine(`Checking ${d.files} file${d.files === 1 ? '' : 's'} on the NAS${d.deep ? ' (size and checksum)' : ' (size)'}…`, 's'); }
+  else if (type === 'verify-progress') { const f = d.total ? d.checked / d.total : 0; $('#pct').textContent = Math.floor(f * 100) + '%'; $('#fill').style.width = f * 100 + '%'; $('#sz').textContent = d.phase === 'deep' ? `Checksums: ${d.checked} of ${d.total} files` : `Sizes checked: ${d.checked} files`; if (d.name) logLine('Checking ' + d.name, 's'); }
 });
 async function startTransfer() {
   const mode = $('input[name=mode]:checked').value, dry = $('#dry').checked;
-  const opts = { mode, excludeJunk: $('#exDs').checked };
+  const vonly = $('#vonly').checked, deep = $('#deep').checked;
+  const opts = { mode: vonly ? 'ask' : mode, excludeJunk: $('#exDs').checked };
   busy = true; running = true; $('#log').innerHTML = ''; $('#fill').style.width = '0'; $('#pct').textContent = '0%'; $('#sz').textContent = ''; $('#eta').textContent = ''; $('#spd').textContent = '';
   $('#pTitle').textContent = 'Comparing your files with the NAS…'; $('#pSub').textContent = 'To ' + nasPath; $('#cancel').hidden = false;
   go('progress'); logLine('Comparing. On a slow link this can take a few minutes. Nothing is changed yet.', 's');
@@ -171,8 +180,14 @@ async function startTransfer() {
   if (my !== runId || !running) return; // Stop was pressed while comparing: do nothing more
   if (!pl.ok) return failed(pl.error); plan = pl;
   const probs = plan.problems.length ? ' ' + plan.problems.length + ' item' + (plan.problems.length === 1 ? '' : 's') + ' could not be read and will not be copied (for example ' + plan.problems.slice(0, 2).map(x => x.path.split('/').pop() + ': ' + x.error).join('; ') + ').' : '';
+  if (vonly) {
+    phase = 'verify'; $('#pTitle').textContent = 'Checking your files on the NAS…';
+    const v = await api.verify({ fromPlan: true, deep });
+    if (my !== runId) return;
+    return showVerify(v, true);
+  }
   if (dry) return finishScreen(`Preview finished. ${plan.items.length} file${plan.items.length === 1 ? '' : 's'} (${fmtBytes(plan.totalBytes)}) would be copied: ${plan.newCount} new, ${plan.conflicts.length} already on the NAS with a different size or date. Nothing was changed.` + probs, [[plan.newCount, 'new'], [plan.conflicts.length, 'clash'], [fmtBytes(plan.totalBytes), 'in total']]);
-  if (!plan.items.length) return finishScreen((plan.skippedExisting ? 'Nothing to copy: everything you chose is already on the NAS.' : 'Nothing to copy.') + probs, [[0, 'copied'], [plan.skippedExisting, 'skipped'], [plan.problems.length, 'failed']]);
+  if (!plan.items.length && !(plan.emptyDirs || []).length) return finishScreen((plan.skippedExisting ? 'Nothing to copy: everything you chose is already on the NAS.' : 'Nothing to copy.') + probs, [[0, 'copied'], [plan.skippedExisting, 'skipped'], [plan.problems.length, 'failed']]);
   const decisions = [];
   if (mode === 'ask' && plan.conflicts.length) {
     let all = null;
@@ -185,14 +200,41 @@ async function startTransfer() {
   $('#pTitle').textContent = 'Copying to the NAS'; phase = 'run';
   const r = await api.run({ decisions, destDir: nasPath, opts });
   if (!r.ok) return failed(r.error);
+  if (!r.cancelled && r.copied) {
+    phase = 'verify'; $('#pTitle').textContent = 'Checking every file…';
+    const v = await api.verify({ deep });
+    if (my !== runId) return;
+    return showVerify(v, false, r);
+  }
   if (r.cancelled) return finishScreen('Stopped. Files already copied are on the NAS. A half-copied file is kept in a hidden folder and will resume next time; it never replaces a good file.', [[r.copied, 'copied'], [r.skipped, 'skipped'], [r.failed, 'failed']]);
   const bad = r.failed + plan.problems.length;
   finishScreen(bad ? 'Finished with problems. Check the report below the progress bar, fix the cause and run it again to continue.' + probs : 'Everything you chose is now on the NAS.', [[r.copied, 'copied'], [r.skipped + plan.skippedExisting, 'skipped'], [bad, 'failed']]);
 }
+function showVerify(v, only, r) {
+  const rep = [];
+  const list = (arr) => arr.slice(0, 15).map(x => '<li>' + esc(typeof x === 'string' ? x : x.rel) + '</li>').join('') + (arr.length > 15 ? `<li>…and ${arr.length - 15} more</li>` : '');
+  const sec = (title, arr) => arr.length ? `<p><b>${esc(title)} (${arr.length})</b></p><ul style="margin:4px 0 10px 18px">${list(arr)}</ul>` : '';
+  if (!v.ok) return failed(v.error || 'The check could not run.');
+  const bad = v.missing.length + v.wrongSize.length + v.changedOnMac.length + v.mismatch.length + v.unreadable.length;
+  let html = '';
+  html += sec('Missing on the NAS', v.missing) + sec('Wrong size on the NAS', v.wrongSize) + sec('Different content (checksum does not match)', v.mismatch) + sec('Changed on the Mac since the copy', v.changedOnMac) + sec('Could not be read', v.unreadable);
+  if (v.deepNote) html += `<p>${esc(v.deepNote)}</p>`;
+  if (v.cancelled) html += '<p>The check was stopped before it finished.</p>';
+  const sum = [[v.passed, 'verified'], [bad, 'problems']];
+  if (v.deep) sum.push([v.deepChecked, 'checksums compared']);
+  if (r) sum.unshift([r.copied, 'copied']);
+  const good = v.ok;
+  const msg = good ? (only ? 'Every file you chose is on the NAS with the right size' + (v.deep ? ' and the same checksum.' : '.') : 'Everything you chose is on the NAS. Each file was checked' + (v.deep ? ' by size and checksum.' : ' by size.'))
+    : v.cancelled ? 'Stopped before the check finished.' : bad ? 'The check found problems. See the list below. Run the copy again to fix missing or damaged files.' : (v.deepNote || 'The check could not finish.');
+  finishScreen(msg, sum, !good && !v.cancelled ? true : false);
+  $('#fRep').innerHTML = html;
+  if (!good && !v.cancelled) $('#fTitle').textContent = 'Check found problems';
+  else if (good) $('#fTitle').textContent = only ? 'All files verified' : 'Transfer finished and verified';
+}
 function failed(err) { busy = false; running = false; finishScreen('Something went wrong: ' + err, [[0, 'copied'], [0, 'skipped'], [1, 'failed']], true); }
 function finishScreen(msg, sum, bad) {
   busy = false; running = false;
-  $('#fSub').textContent = msg;
+  $('#fSub').textContent = msg; $('#fRep').innerHTML = '';
   $('#fTitle').textContent = bad ? 'Transfer stopped' : 'Transfer finished';
   $('#sum').innerHTML = sum.map(([n, l]) => `<div><b>${esc(n)}</b>${esc(l)}</div>`).join('');
   go('finish');
