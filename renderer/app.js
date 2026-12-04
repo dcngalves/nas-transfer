@@ -10,6 +10,7 @@ const pages = ['welcome', 'provider', 'connect', 'signin', 'setup', 'progress', 
 const labels = [['provider', 'Provider'], ['connect', 'Connect'], ['signin', 'Sign in'], ['setup', 'Choose files'], ['progress', 'Transfer']];
 let cur = 'welcome', busy = false;
 const ok = { provider: false, qc: false, ts: false };
+let runId = 0, phase = '';
 const sources = []; // { path, name, isDir }
 let nasPath = store.get('dest') || '/';
 let host = '';
@@ -165,24 +166,28 @@ async function startTransfer() {
   busy = true; running = true; $('#log').innerHTML = ''; $('#fill').style.width = '0'; $('#pct').textContent = '0%'; $('#sz').textContent = ''; $('#eta').textContent = ''; $('#spd').textContent = '';
   $('#pTitle').textContent = 'Comparing your files with the NAS…'; $('#pSub').textContent = 'To ' + nasPath; $('#cancel').hidden = false;
   go('progress'); logLine('Comparing. On a slow link this can take a few minutes. Nothing is changed yet.', 's');
-  plan = await api.plan({ sources: sources.map(s => s.path), destDir: nasPath, opts });
-  if (!plan.ok) return failed(plan.error);
-  if (dry) return finishScreen(`Preview finished. ${plan.items.length} file${plan.items.length === 1 ? '' : 's'} (${fmtBytes(plan.totalBytes)}) would be copied: ${plan.newCount} new, ${plan.conflicts.length} already on the NAS with a different size or date. Nothing was changed.`, [[plan.newCount, 'new'], [plan.conflicts.length, 'clash'], [fmtBytes(plan.totalBytes), 'in total']]);
-  if (!plan.items.length) return finishScreen('Nothing to copy: everything you chose is already on the NAS.', [[0, 'copied'], [0, 'skipped'], [0, 'failed']]);
-  const decisions = {};
+  plan = null; const my = ++runId; phase = 'plan';
+  const pl = await api.plan({ sources: sources.map(s => s.path), destDir: nasPath, opts });
+  if (my !== runId || !running) return; // Stop was pressed while comparing: do nothing more
+  if (!pl.ok) return failed(pl.error); plan = pl;
+  const probs = plan.problems.length ? ' ' + plan.problems.length + ' item' + (plan.problems.length === 1 ? '' : 's') + ' could not be read and will not be copied (for example ' + plan.problems.slice(0, 2).map(x => x.path.split('/').pop() + ': ' + x.error).join('; ') + ').' : '';
+  if (dry) return finishScreen(`Preview finished. ${plan.items.length} file${plan.items.length === 1 ? '' : 's'} (${fmtBytes(plan.totalBytes)}) would be copied: ${plan.newCount} new, ${plan.conflicts.length} already on the NAS with a different size or date. Nothing was changed.` + probs, [[plan.newCount, 'new'], [plan.conflicts.length, 'clash'], [fmtBytes(plan.totalBytes), 'in total']]);
+  if (!plan.items.length) return finishScreen((plan.skippedExisting ? 'Nothing to copy: everything you chose is already on the NAS.' : 'Nothing to copy.') + probs, [[0, 'copied'], [plan.skippedExisting, 'skipped'], [plan.problems.length, 'failed']]);
+  const decisions = [];
   if (mode === 'ask' && plan.conflicts.length) {
     let all = null;
     for (const c of plan.conflicts) {
-      if (!running) return;
-      const a = all || await askConflict(c); if (!a) return;
-      decisions[c.rel] = a.action; if (a.all) all = a;
+      if (!running || my !== runId) return;
+      phase = 'ask'; const a = all || await askConflict(c); if (!a || my !== runId || !running) return;
+      decisions.push([c.rel, a.action]); if (a.all) all = a;
     }
   }
-  $('#pTitle').textContent = 'Copying to the NAS';
+  $('#pTitle').textContent = 'Copying to the NAS'; phase = 'run';
   const r = await api.run({ decisions, destDir: nasPath, opts });
   if (!r.ok) return failed(r.error);
-  if (r.cancelled) return finishScreen('Stopped. Files already copied are on the NAS and partly copied files will resume next time.', [[0, 'copied'], [0, 'skipped'], [r.failed, 'failed']]);
-  finishScreen(r.failed ? 'Finished with problems. Run it again to resume.' : 'Everything you chose is now on the NAS.', [[r.copied - r.failed, 'copied'], [r.skipped, 'skipped'], [r.failed, 'failed']]);
+  if (r.cancelled) return finishScreen('Stopped. Files already copied are on the NAS. A half-copied file is kept in a hidden folder and will resume next time; it never replaces a good file.', [[r.copied, 'copied'], [r.skipped, 'skipped'], [r.failed, 'failed']]);
+  const bad = r.failed + plan.problems.length;
+  finishScreen(bad ? 'Finished with problems. Check the report below the progress bar, fix the cause and run it again to continue.' + probs : 'Everything you chose is now on the NAS.', [[r.copied, 'copied'], [r.skipped + plan.skippedExisting, 'skipped'], [bad, 'failed']]);
 }
 function failed(err) { busy = false; running = false; finishScreen('Something went wrong: ' + err, [[0, 'copied'], [0, 'skipped'], [1, 'failed']], true); }
 function finishScreen(msg, sum, bad) {
@@ -202,8 +207,12 @@ function askConflict(c) {
     window._askRes = res;
   });
 }
-$$('#scrim [data-a]').forEach(b => b.onclick = () => { $('#scrim').hidden = true; window._askRes({ action: b.dataset.a, all: $('#all').checked }); });
-$('#cancel').onclick = () => { running = false; api.stop(); if (!plan || !plan.ok) { busy = false; go('setup'); } };
+$$('#scrim [data-a]').forEach(b => b.onclick = () => {
+  $('#scrim').hidden = true;
+  if (b.dataset.a === 'stop') { running = false; busy = false; api.stop(); go('setup'); window._askRes(null); return; }
+  window._askRes({ action: b.dataset.a, all: $('#all').checked });
+});
+$('#cancel').onclick = () => { running = false; api.stop(); if (phase === 'plan') { busy = false; go('setup'); } };
 $('#again').onclick = () => { sources.length = 0; drawSrc(); go('setup'); };
 
 /* ---- start ---- */

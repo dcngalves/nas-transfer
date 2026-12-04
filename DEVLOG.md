@@ -17,6 +17,33 @@ The fix was to stop using Finder and use `rsync` over SSH instead, which can res
 
 ## Log
 
+### 1.0.1 (2026-12-04): fixes from the red-team review
+
+A separate tester session reviewed 1.0.0 against a lab with a fake `ssh` (the real NAS was not contacted) and found three high-severity data-safety bugs. All three were real and are fixed. Full report: `SECURITY_REPORT.md` (kept outside this repository for now).
+
+| ID | Problem | Fix |
+|---|---|---|
+| NT-01 High | `--partial` left half-copied files under their final name. Skip mode then treated them as finished, and an interrupted overwrite destroyed the old NAS copy | Half files now live in a hidden `.nastx-partial` folder and only get the real name when complete |
+| NT-02 High | The comparison read rsync's text output, which escapes non-Latin names. Japanese, emoji, decomposed accents and line-break names were silently left out of the plan, so no pop-up and they could be overwritten | The comparison is now built in the app from the exact file names. rsync is told exactly which files to copy (`--files-from`); names with a line break are copied one by one |
+| NT-03 High | Stop during "Comparing" did nothing; the copy started anyway | Stop is a real state now: it stops the comparison, and the copy refuses to start after it |
+| NT-04 | Keep both overwrote an existing `name (2)` | Uses the first free number and never overwrites |
+| NT-05 | The copy ran over the whole folder, not just what was approved | Copies only the approved list; new files use `--ignore-existing` |
+| NT-06 | One unreadable file blocked the whole comparison; failures were retried for 5 minutes and rsync's message was hidden | Problem files are listed, the rest is copied, only real connection errors are retried, and the reason is shown |
+| NT-07 | A rejected password could be re-sent up to 20 times (Synology auto-blocks after about 10) | After one rejection it stops and asks you to sign in again |
+| NT-08 | The check for the rsync service (port 873) blocked users, but the app copies over SSH | Now a hint, not a blocker |
+| NT-10, 12, 13, 14, 16 | QuickConnect followed any host; symlink source said "already on the NAS"; a file named `__proto__` turned Skip into Overwrite; same-named folders shared answers; remote `stat` without `--` | Fixed. Also: SSH forwarding switched off, Stop button in the pop-up |
+
+The engine test now covers: unusual names, an interrupted copy, files that appear after the plan, Stop before the copy, keep-both numbering, same-named folders, symlinks and unreadable folders.
+
+Not fixed in 1.0.1 (known, lower risk):
+- NT-09: the NAS's SSH key is trusted on first use, with no fingerprint prompt.
+- NT-11: the app is still not notarised, not packed as asar, and Electron's RunAsNode fuse is still on.
+- NT-15: closing the window during a copy does not ask for confirmation.
+- NT-17: the password is kept in memory for the whole session so the app can reconnect, and the sign-in helper answers every prompt with it.
+- NT-18, 19: progress and time left are approximate; there is no per-file report and no verification-code field.
+- Empty folders are no longer created on the NAS (only files are copied).
+- The red-team lab used a local stand-in for the NAS. On the real Synology the new file comparison (`stat`) and the hidden partial folder are **not yet tested**.
+
 ### 1.0.0 (2026-12-04): first release
 
 Everything below was found while the author tested the real app against their own Synology NAS (DSM 7.2) over Tailscale.
@@ -55,6 +82,7 @@ Security review (done before release):
 
 ## Still not tested
 
+- Everything changed in 1.0.1 on the real NAS: the file comparison, `--files-from`, the hidden `.nastx-partial` folder (does Synology's rsync accept it?), Keep both numbering, and Stop at each stage.
 Please treat these as open until someone has tried them and written the result here.
 
 - A long copy (hours) over a slow link, and how it behaves when the connection really drops. The retry and resume code exists and is covered by a local test, but has not been seen on a real dropped connection.
