@@ -33,14 +33,20 @@ See "Build it yourself" below. If you get another brand working, pull requests a
 
 In DSM (the Synology web page):
 1. **Control Panel > Terminal & SNMP**: tick **Enable SSH service** (port 22).
-2. **Control Panel > File Services > rsync**: tick **Enable rsync service**.
-3. To reach the NAS from outside your home, install **Tailscale** on the NAS (Package Center) and on your Mac. The app has a step-by-step guide built in.
+2. To reach the NAS from outside your home, install **Tailscale** on the NAS (Package Center) and on your Mac. The app has a step-by-step guide built in.
 
-Use a normal DSM account that is allowed to use SSH.
+The app only needs SSH. If a copy ever fails with "rsync service is not running", also tick **Control Panel > File Services > rsync > Enable rsync service**.
+
+**Safer setup (recommended):**
+- Create a dedicated DSM user that can only access the shared folder you copy into, and use it here instead of your admin account. It must be allowed to use SSH.
+- Turn SSH off in DSM when you are not copying.
+- In DSM Firewall, allow SSH only from Tailscale addresses (`100.64.0.0/10`) and your home network.
+- Do not forward ports 22, 5000, 5001 or 873 on your router. Switch on Auto Block (Control Panel > Security).
+- Remember that SSH skips DSM's 2-step verification, so protect the NAS account and your Tailscale account well.
 
 ## Good to know
 
-- The app signs in over SSH, so DSM's 2-step verification is not asked for. Keep your NAS and Tailscale accounts well protected.
+- The app signs in over SSH, so DSM's 2-step verification is not asked for (see SECURITY.md). Keep your NAS and Tailscale accounts well protected.
 - QuickConnect is only used to check that an ID exists. File transfers go to the NAS address (for example the Tailscale `100.x.x.x` one), because QuickConnect cannot carry SSH.
 - The app does not talk to the internet except for that QuickConnect lookup. Nothing is sent to the author.
 - It remembers your QuickConnect ID and NAS address on your own Mac (`~/Library/Application Support/NAS Transfer`). It does not remember usernames or passwords.

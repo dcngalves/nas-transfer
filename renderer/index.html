@@ -246,8 +246,8 @@ button,input,select,a{-webkit-app-region:no-drag}
             <li>On that page, click the three dots next to the NAS and choose <b>Disable key expiry</b>. Otherwise it drops off your network after about 6 months.</li></ol></div></details>
           <details><summary>NAS settings the app needs <span class="tagpill">Everyone</span><svg class="i"><use href="#i-down"/></svg></summary><div class="body"><ol>
             <li><b>SSH:</b> DSM › Control Panel › Terminal &amp; SNMP › tick <b>Enable SSH service</b> (port 22).</li>
-            <li><b>rsync:</b> DSM › Control Panel › File Services › <b>rsync</b> tab › tick <b>Enable rsync service</b>.</li></ol>
-            <p class="sub" style="margin-top:8px">Both stay inside your own network. Neither is open to the public internet.</p></div></details>
+            </ol>
+            <p class="sub" style="margin-top:8px">SSH is the only setting needed. Only if a copy fails with "rsync service is not running", also tick <b>Enable rsync service</b> (DSM › Control Panel › File Services › rsync). Do not forward ports 22, 5000, 5001 or 873 on your router, so none of this is reachable from the public internet.</p></div></details>
           <details><summary>The NAS will not sign in to Tailscale? <span class="tagpill alt">Only if stuck</span><svg class="i"><use href="#i-down"/></svg></summary><div class="body"><ol>
             <li>On your Mac open <a href="https://login.tailscale.com/admin/settings/keys" target="_blank" rel="noopener">login.tailscale.com/admin/settings/keys</a> and click <b>Generate auth key</b>. Leave <b>Reusable</b> off, set a short expiry (1 day), and copy the key. It starts with <code>tskey-</code>.</li>
             <li>In DSM open <b>Control Panel › Task Scheduler › Create › Triggered Task › User-defined script</b>.</li>
@@ -266,7 +266,7 @@ button,input,select,a{-webkit-app-region:no-drag}
 
     <section class="screen" id="signin" hidden>
       <h1>Sign in</h1>
-      <p class="lead">Use the account you use for DSM on your NAS. Transfers go over SSH, which does not ask for 2-step verification, so there is no code or phone approval here.</p>
+      <p class="lead">Safest: use a separate DSM user that can only reach the shared folder you are copying into, not your main admin account. Transfers go over SSH, which skips 2-step verification, so there is no code or phone approval here. Turn SSH off in DSM when you are not copying.</p>
       <div class="form">
         <div><label class="f" for="user">Username</label><input type="text" id="user" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
         <div><label class="f" for="pw">Password</label><input type="password" id="pw" autocomplete="off"><div class="hint">Typed here only. Kept in memory while the app is open, never saved to disk.</div></div>
