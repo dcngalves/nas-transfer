@@ -182,7 +182,7 @@ async function startTransfer() {
   const probs = plan.problems.length ? ' ' + plan.problems.length + ' item' + (plan.problems.length === 1 ? '' : 's') + ' could not be read and will not be copied (for example ' + plan.problems.slice(0, 2).map(x => x.path.split('/').pop() + ': ' + x.error).join('; ') + ').' : '';
   if (vonly) {
     phase = 'verify'; $('#pTitle').textContent = 'Checking your files on the NAS…';
-    const v = await api.verify({ fromPlan: true, deep });
+    let v; try { v = await api.verify({ fromPlan: true, deep }); } catch (e) { v = { ran: false, error: String(e && e.message || e) }; }
     if (my !== runId) return;
     return showVerify(v, true);
   }
@@ -202,7 +202,7 @@ async function startTransfer() {
   if (!r.ok) return failed(r.error);
   if (!r.cancelled && r.copied) {
     phase = 'verify'; $('#pTitle').textContent = 'Checking every file…';
-    const v = await api.verify({ deep });
+    let v; try { v = await api.verify({ deep }); } catch (e) { v = { ran: false, error: String(e && e.message || e) }; }
     if (my !== runId) return;
     return showVerify(v, false, r);
   }
@@ -211,31 +211,46 @@ async function startTransfer() {
   finishScreen(bad ? 'Finished with problems. Check the report below the progress bar, fix the cause and run it again to continue.' + probs : 'Everything you chose is now on the NAS.', [[r.copied, 'copied'], [r.skipped + plan.skippedExisting, 'skipped'], [bad, 'failed']]);
 }
 function showVerify(v, only, r) {
-  const rep = [];
-  const list = (arr) => arr.slice(0, 15).map(x => '<li>' + esc(typeof x === 'string' ? x : x.rel) + '</li>').join('') + (arr.length > 15 ? `<li>…and ${arr.length - 15} more</li>` : '');
-  const sec = (title, arr) => arr.length ? `<p><b>${esc(title)} (${arr.length})</b></p><ul style="margin:4px 0 10px 18px">${list(arr)}</ul>` : '';
-  if (!v.ok) return failed(v.error || 'The check could not run.');
-  const bad = v.missing.length + v.wrongSize.length + v.changedOnMac.length + v.mismatch.length + v.unreadable.length;
-  let html = '';
-  html += sec('Missing on the NAS', v.missing) + sec('Wrong size on the NAS', v.wrongSize) + sec('Different content (checksum does not match)', v.mismatch) + sec('Changed on the Mac since the copy', v.changedOnMac) + sec('Could not be read', v.unreadable);
-  if (v.deepNote) html += `<p>${esc(v.deepNote)}</p>`;
-  if (v.cancelled) html += '<p>The check was stopped before it finished.</p>';
-  const sum = [[v.passed, 'verified'], [bad, 'problems']];
-  if (v.deep) sum.push([v.deepChecked, 'checksums compared']);
-  if (r) sum.unshift([r.copied, 'copied']);
-  const good = v.ok;
-  const msg = good ? (only ? 'Every file you chose is on the NAS with the right size' + (v.deep ? ' and the same checksum.' : '.') : 'Everything you chose is on the NAS. Each file was checked' + (v.deep ? ' by size and checksum.' : ' by size.'))
-    : v.cancelled ? 'Stopped before the check finished.' : bad ? 'The check found problems. See the list below. Run the copy again to fix missing or damaged files.' : (v.deepNote || 'The check could not finish.');
-  finishScreen(msg, sum, !good && !v.cancelled ? true : false);
-  $('#fRep').innerHTML = html;
-  if (!good && !v.cancelled) $('#fTitle').textContent = 'Check found problems';
-  else if (good) $('#fTitle').textContent = only ? 'All files verified' : 'Transfer finished and verified';
+  if (!v || !v.ran) return failed((v && v.error) || 'The check could not run.');
+  const probs = v.problems || [], local = v.localFiles || [], nas = v.nasFiles || [];
+  const good = !!v.ok, stopped = !!v.cancelled;
+  const title = good ? 'Check complete: all files are correct' : stopped ? 'Check stopped' : probs.length ? 'Check found problems' : 'Check incomplete';
+  let msg = good ? (only ? 'Every file you chose is on the NAS with the right size' + (v.deep ? ' and the same checksum.' : '.') : 'Everything you chose is on the NAS. Each file was checked' + (v.deep ? ' by size and checksum.' : ' by size.'))
+    : stopped ? 'The check was stopped before it finished, so these numbers are partial.'
+    : v.error ? v.error
+    : probs.length ? 'Press Failed to see which files have a problem and why. Run the copy again to fix missing or damaged files.' : (v.deepNote || 'The check could not finish.');
+  if (r && r.copied != null) msg = `${r.copied} file${r.copied === 1 ? '' : 's'} copied. ` + msg;
+  if (v.deepNote && !good && probs.length) msg += ' ' + v.deepNote;
+  finishScreen(msg, [], !good);
+  $('#fTitle').textContent = title;
+  const unknownNas = !!v.error;
+  const cards = [
+    { key: 'local', label: 'Local files', n: local.length, hint: 'on this Mac' },
+    { key: 'nas', label: 'NAS files', n: unknownNas ? '?' : nas.length, hint: 'found on the NAS' },
+    { key: 'failed', label: 'Failed', n: probs.length, hint: probs.length ? 'press to see why' : 'none', bad: probs.length > 0 },
+  ];
+  $('#sum').innerHTML = cards.map(c => `<button type="button" class="card${c.bad ? ' bad' : ''}" data-k="${c.key}" aria-pressed="false"><b>${esc(c.n)}</b>${esc(c.label)}<small>${esc(c.hint)}</small></button>`).join('');
+  const rows = (k) => k === 'failed' ? probs.map(p => ({ rel: p.rel, note: p.reason })) : (k === 'local' ? local : nas).map(f => ({ rel: f.rel, note: fmtBytes(f.size) }));
+  const head = { local: 'Files on this Mac', nas: 'Files found on the NAS', failed: 'Files that failed, and why' };
+  const open = (k) => {
+    $$('#sum .card').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+    const all = rows(k);
+    $('#fRep').innerHTML = `<div class="rephead"><b>${esc(head[k])} (${all.length})</b><input type="search" id="fq" placeholder="Search by name" aria-label="Search the list"></div><div class="replist" id="fl"></div>`;
+    const draw = () => {
+      const q = $('#fq').value.trim().toLowerCase(), m = q ? all.filter(x => x.rel.toLowerCase().includes(q)) : all, cap = 500;
+      $('#fl').innerHTML = (m.length ? m.slice(0, cap).map(x => `<div class="${k === 'failed' ? 'fail' : ''}"><span class="n">${esc(x.rel)}</span><span class="s">${esc(x.note)}</span></div>`).join('') : '<p class="hint">' + (k === 'failed' && !all.length ? 'No failed files.' : 'Nothing to show.') + '</p>') + (m.length > cap ? `<p class="hint">Showing the first ${cap} of ${m.length}. Use the search box to narrow it down.</p>` : '');
+    };
+    $('#fq').oninput = draw; draw();
+  };
+  $$('#sum .card').forEach(b => b.onclick = () => open(b.dataset.k));
+  if (probs.length) open('failed'); else $('#fRep').innerHTML = '';
 }
-function failed(err) { busy = false; running = false; finishScreen('Something went wrong: ' + err, [[0, 'copied'], [0, 'skipped'], [1, 'failed']], true); }
+function failed(err) { busy = false; running = false; finishScreen('Something went wrong: ' + err, [[0, 'copied'], [0, 'skipped'], [1, 'failed']], true); $('#fTitle').textContent = 'Could not finish'; }
 function finishScreen(msg, sum, bad) {
   busy = false; running = false;
   $('#fSub').textContent = msg; $('#fRep').innerHTML = '';
   $('#fTitle').textContent = bad ? 'Transfer stopped' : 'Transfer finished';
+  const ic = $('#finish .ico'); ic.classList.toggle('bad', !!bad); ic.querySelector('use').setAttribute('href', bad ? '#i-x' : '#i-check');
   $('#sum').innerHTML = sum.map(([n, l]) => `<div><b>${esc(n)}</b>${esc(l)}</div>`).join('');
   go('finish');
 }

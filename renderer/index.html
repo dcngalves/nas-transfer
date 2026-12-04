@@ -179,6 +179,23 @@ code,.code{font:12.5px ui-monospace,Menlo,monospace}
 .done .ico .i{width:32px;height:32px;stroke-width:2.5}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px auto;max-width:460px;text-align:left}
 .sum div{background:var(--panel);border-radius:12px;padding:14px;color:var(--mute);font-size:13px}.sum b{display:block;font:800 26px var(--display);color:var(--fg)}
+.done .ico.bad{background:var(--bad-soft);color:var(--bad)}
+.sum .card{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border-radius:12px;padding:14px;color:var(--mute);font-size:13px;border:2px solid transparent}
+.sum .card b{display:block;font:800 26px var(--display);color:var(--fg)}
+.sum .card small{display:block;margin-top:2px;font-size:12px}
+.sum .card:hover{border-color:var(--line,#d8dce6)}
+.sum .card[aria-pressed=true]{border-color:var(--fg)}
+.sum .card.bad{background:var(--bad-soft)}.sum .card.bad b{color:var(--bad)}
+.sum .card:focus-visible{outline:3px solid var(--fg);outline-offset:2px}
+.sum{max-width:560px}
+.rephead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.rephead input{padding:7px 10px;border:1px solid var(--line,#d8dce6);border-radius:8px;font:inherit;min-width:200px}
+.replist{max-height:340px;overflow:auto;border:1px solid var(--line,#d8dce6);border-radius:10px;font-size:13px}
+.replist>div{display:flex;justify-content:space-between;gap:16px;padding:7px 12px;border-bottom:1px solid var(--line,#eceef3)}
+.replist>div:last-child{border-bottom:0}
+.replist .n{overflow-wrap:anywhere}.replist .s{color:var(--mute);text-align:right;flex:none;max-width:55%}
+.replist .fail .s{color:var(--bad)}
+.replist .hint{padding:10px 12px;margin:0}
 @media(max-width:820px){.zones,.cols{grid-template-columns:1fr}main{padding:24px 18px}.steps .lb{display:none}.fieldrow{grid-template-columns:1fr}.bottom{padding:12px 14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
@@ -335,7 +352,7 @@ button,input,select,a{-webkit-app-region:no-drag}
       <div class="done"><div class="ico"><svg class="i"><use href="#i-check"/></svg></div><h1 id="fTitle">Transfer finished</h1><p class="lead" style="margin:0 auto" id="fSub"></p>
         <div class="sum" id="sum"></div>
         <div id="fRep" style="text-align:left;margin:16px auto 0;max-width:640px"></div>
-        <button class="btn pri" id="again">Send more files</button></div>
+        <button class="btn pri" id="again" style="margin-top:20px">Send more files</button></div>
     </section>
   </main>
 

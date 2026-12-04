@@ -75,10 +75,10 @@ ipcMain.handle('transfer:run', guard(async (_e, a) => {
 // Check the result. After a copy it checks what was copied; "check only" checks every file of the last plan against the NAS.
 ipcMain.handle('transfer:verify', guard(async (_e, a) => {
   let files, destDir;
-  if (a && a.fromPlan) { if (!lastPlan) return { ok: false, error: 'Nothing to check.' }; files = lastPlan.items; destDir = lastDest; }
-  else { if (!lastRun) return { ok: false, error: 'Nothing to check.' }; files = lastRun.files; destDir = lastRun.destDir; }
+  if (a && a.fromPlan) { if (!lastPlan) return { ran: false, error: 'Nothing to check.' }; files = lastPlan.items; destDir = lastDest; }
+  else { if (!lastRun) return { ran: false, error: 'Nothing to check.' }; files = lastRun.files; destDir = lastRun.destDir; }
   busyNow = true;
-  try { return { ok: true, ...(await transfer.verify({ files, destDir, deep: !!(a && a.deep), cleanup: !(a && a.fromPlan) }, (t, d) => win && win.webContents.send('transfer:event', t, d))) }; }
+  try { return { ran: true, ...(await transfer.verify({ files, destDir, deep: !!(a && a.deep), cleanup: !(a && a.fromPlan) }, (t, d) => win && win.webContents.send('transfer:event', t, d))) }; }
   finally { busyNow = false; }
 }));
 ipcMain.handle('transfer:stop', guard(() => { transfer.stop(); }));

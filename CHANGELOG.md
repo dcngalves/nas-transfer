@@ -3,6 +3,12 @@
 To release a new version: change `"version"` in `package.json`, add a section here, run `npm run package`.
 The number shows on the app's first page and in the app's Info window.
 
+## 1.1.4 - 2026-12-04
+- New check results screen with three boxes: Local files, NAS files and Failed. Press a box to see its file list (searchable); the Failed list gives the reason for every file (missing, wrong size, damaged, unreadable).
+- Fixed: a check that found problems showed "The check could not run" and never listed the files. It now shows the report.
+- The "Transfer stopped" screen now shows a red cross instead of a green check.
+- The check-only screen no longer shows "copied" or "skipped".
+
 ## 1.1.3 - 2026-12-04
 - Clearer wording: "Update if newer" says it also adds files that are not on the NAS yet. No change to how copying works.
 

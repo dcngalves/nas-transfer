@@ -17,6 +17,10 @@ The fix was to stop using Finder and use `rsync` over SSH instead, which can res
 
 ## Log
 
+### 1.1.4 (2026-12-04): check results screen
+
+The author asked for a clearer check report. It now has Local files / NAS files / Failed boxes that open file lists, with a reason for each failed file. While building it, a bug turned up: the main process merged the check result over its own `ok` flag, so any check with problems was shown as "The check could not run" and the problem list never appeared. Fixed (the result now carries `ran`). Tested with the engine tests and a browser preview with sample data; not yet seen against the real NAS.
+
 ### 1.1.3 (2026-12-04): wording
 
 The author read "Update if newer: Copy only when the Mac file is newer" as meaning missing files would not be added. The mode does add them; only the description was unclear, and is now fixed.
