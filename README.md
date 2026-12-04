@@ -9,7 +9,7 @@ A simple Mac app for moving large files and folders to a **Synology NAS**, inclu
 - Checks every step of the connection first and tells you how to fix a red cross.
 - Your password is typed into the app only. It is kept in memory while the app is open and is never saved.
 
-## Install (for friends and family)
+## Install 
 
 1. Download **NAS-Transfer-<version>-mac-arm64.zip** from the Releases page and unzip it.
 2. Drag **NAS Transfer** into your Applications folder.
