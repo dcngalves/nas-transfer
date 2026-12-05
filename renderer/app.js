@@ -27,7 +27,7 @@ function go(id) {
 function nav() {
   const n = $('#next'), b = $('#back');
   b.style.visibility = cur === 'welcome' ? 'hidden' : 'visible';
-  const lbl = { welcome: 'Get started', signin: 'Sign in', setup: $('#dry').checked ? 'Start Preview' : 'Start Transfer' }[cur] || 'Next';
+  const lbl = { welcome: 'Get started', signin: 'Sign in', setup: $('#vonly').checked ? 'Start Check' : $('#dry').checked ? 'Start Preview' : 'Start Transfer' }[cur] || 'Next';
   n.innerHTML = lbl + I('right');
   n.disabled = busy || ({ provider: !ok.provider, connect: !(ok.qc && ok.ts), signin: !($('#user').value && $('#pw').value), setup: !sources.length || nasPath === '/' }[cur] || false);
 }
@@ -145,10 +145,14 @@ function upd() {
   $('#summary').textContent = !sources.length ? 'Add something to send to enable the Start button.' : nasPath === '/' ? 'Pick a destination folder on the NAS.' : `${sources.length} item${sources.length > 1 ? 's' : ''} → ${nasPath}`;
   nav();
 }
-$('#dry').onchange = upd;
+// "Only check" and the copy options exclude each other: ticking one clears the other.
+function setCheckOnly(on) { $('#vonly').checked = on; $('#modes').parentElement.classList.toggle('dim', on); if (on) $('#dry').checked = false; upd(); }
+$('#vonly').onchange = () => setCheckOnly($('#vonly').checked);
+$('#dry').onchange = () => { if ($('#dry').checked) setCheckOnly(false); else upd(); };
+$$('#modes input').forEach(i => i.addEventListener('change', () => { if ($('#vonly').checked) setCheckOnly(false); }));
 
 /* ---- transfer ---- */
-let rate = 0, lastDone = 0, lastT = 0, total = 0, plan = null, running = false, firstFile = true;
+let vT0 = 0, vB0 = 0, rate = 0, lastDone = 0, lastT = 0, total = 0, plan = null, running = false, firstFile = true;
 function logLine(txt, cls, r) { const d = document.createElement('div'); d.innerHTML = `<span class="n ${cls || ''}">${esc(txt)}</span><span class="s">${esc(r || '')}</span>`; const l = $('#log'); l.append(d); l.scrollTop = l.scrollHeight; }
 function render(done, speed) {
   const f = total ? Math.min(1, done / total) : 0;
@@ -165,8 +169,17 @@ api.onEvent((type, d) => {
   else if (type === 'file') logLine('Copying ' + d.name);
   else if (type === 'file-done') logLine('Done: ' + d.name, 's');
   else if (type === 'log') logLine(d.text, 'skip');
-  else if (type === 'verify-start') { total = 1; render(0); $('#pTitle').textContent = 'Checking every file…'; $('#sz').textContent = ''; $('#spd').textContent = ''; $('#eta').textContent = ''; logLine(`Checking ${d.files} file${d.files === 1 ? '' : 's'} on the NAS${d.deep ? ' (size and checksum)' : ' (size)'}…`, 's'); }
-  else if (type === 'verify-progress') { const f = d.total ? d.checked / d.total : 0; $('#pct').textContent = Math.floor(f * 100) + '%'; $('#fill').style.width = f * 100 + '%'; $('#sz').textContent = d.phase === 'deep' ? `Checksums: ${d.checked} of ${d.total} files` : `Sizes checked: ${d.checked} files`; if (d.name) logLine('Checking ' + d.name, 's'); }
+  else if (type === 'verify-start') { vT0 = 0; total = 1; render(0); $('#pTitle').textContent = 'Checking every file…'; $('#sz').textContent = ''; $('#spd').textContent = ''; $('#eta').textContent = 'Working out time left…'; logLine(`Checking ${d.files} file${d.files === 1 ? '' : 's'} on the NAS${d.deep ? ' (size and checksum)' : ' (size)'}…`, 's'); }
+  else if (type === 'verify-progress') {
+    const f = d.total ? d.checked / d.total : 0; $('#pct').textContent = Math.floor(f * 100) + '%'; $('#fill').style.width = f * 100 + '%';
+    $('#sz').textContent = d.phase === 'deep' ? `Checksums: ${d.checked} of ${d.total} files` : `Sizes checked: ${d.checked} files`;
+    if (d.phase === 'deep' && d.totalBytes) { // time left from the average speed so far, by bytes (steadier than per file)
+      const now = Date.now(); if (!vT0) { vT0 = now; vB0 = d.bytes; }
+      const el = (now - vT0) / 1000, done = d.bytes - vB0;
+      $('#eta').textContent = el > 8 && done > 0 ? 'About ' + fmtTime((d.totalBytes - d.bytes) / (done / el)) + ' left' : 'Working out time left…';
+    }
+    if (d.name) logLine('Checking ' + d.name, 's');
+  }
 });
 async function startTransfer() {
   const mode = $('input[name=mode]:checked').value, dry = $('#dry').checked;
@@ -225,8 +238,8 @@ function showVerify(v, only, r) {
   $('#fTitle').textContent = title;
   const unknownNas = !!v.error;
   const cards = [
-    { key: 'local', label: 'Local files', n: local.length, hint: 'on this Mac' },
-    { key: 'nas', label: 'NAS files', n: unknownNas ? '?' : nas.length, hint: 'found on the NAS' },
+    { key: 'local', label: 'Local files', n: local.length, hint: fmtBytes(v.localBytes || 0) + ' on this Mac' },
+    { key: 'nas', label: 'NAS files', n: unknownNas ? '?' : nas.length, hint: unknownNas ? 'could not read the NAS' : fmtBytes(v.nasBytes || 0) + ' on the NAS' },
     { key: 'failed', label: 'Failed', n: probs.length, hint: probs.length ? 'press to see why' : 'none', bad: probs.length > 0 },
   ];
   $('#sum').innerHTML = cards.map(c => `<button type="button" class="card${c.bad ? ' bad' : ''}" data-k="${c.key}" aria-pressed="false"><b>${esc(c.n)}</b>${esc(c.label)}<small>${esc(c.hint)}</small></button>`).join('');

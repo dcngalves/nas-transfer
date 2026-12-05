@@ -141,6 +141,7 @@ code,.code{font:12.5px ui-monospace,Menlo,monospace}
 .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:28px}
 .opts{display:grid;gap:8px}
 .opt{display:flex;gap:12px;align-items:flex-start;padding:11px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;background:var(--win);transition:.15s}
+.dim #modes{opacity:.45}
 .opt:hover{border-color:var(--line2)}
 .opt:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .opt input{margin-top:4px;accent-color:var(--accent)}
@@ -330,7 +331,7 @@ button,input,select,a{-webkit-app-region:no-drag}
             <label class="opt"><input type="checkbox" id="resume" checked><span><b>Resume if the connection drops</b><span>Keeps partly copied files so the next try continues.</span></span></label>
             <label class="opt"><input type="checkbox" id="deep" checked><span><b>Check every file afterwards</b><span>Compares size and a checksum of each file on the Mac and on the NAS. Slower for very large copies, but proves nothing is missing or damaged.</span></span></label>
             <label class="opt"><input type="checkbox" id="dry"><span><b>Preview only (dry run)</b><span>Shows what would be copied, changes nothing.</span></span></label>
-            <label class="opt"><input type="checkbox" id="vonly"><span><b>Only check, do not copy</b><span>Compares the items you added with what is already on the NAS and reports anything missing or different. Changes nothing.</span></span></label>
+            <label class="opt"><input type="checkbox" id="vonly"><span><b>Only check, do not copy</b><span>Compares the items you added with what is already on the NAS and reports anything missing or different. Changes nothing. Ticking this clears Preview only; choosing a different "If a file already exists" option or Preview only clears this.</span></span></label>
           </div>
         </div>
       </div>

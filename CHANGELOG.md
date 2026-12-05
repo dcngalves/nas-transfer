@@ -3,6 +3,12 @@
 To release a new version: change `"version"` in `package.json`, add a section here, run `npm run package`.
 The number shows on the app's first page and in the app's Info window.
 
+## 1.1.5 - 2026-12-05
+- The check shows "About X left" while it compares checksums.
+- The Local files and NAS files boxes show the total size of each side.
+- "Only check, do not copy" and the copy options no longer clash: ticking Only check clears Preview only, and choosing Preview only or another "If a file already exists" option clears Only check. The Start button reads "Start Check".
+- Test added for file names with the narrow space macOS puts before AM/PM in screenshot names.
+
 ## 1.1.4 - 2026-12-04
 - New check results screen with three boxes: Local files, NAS files and Failed. Press a box to see its file list (searchable); the Failed list gives the reason for every file (missing, wrong size, damaged, unreadable).
 - Fixed: a check that found problems showed "The check could not run" and never listed the files. It now shows the report.

@@ -17,6 +17,10 @@ The fix was to stop using Finder and use `rsync` over SSH instead, which can res
 
 ## Log
 
+### 1.1.5 (2026-12-05): time left, totals, tick behaviour
+
+The author checked a 91.9 GB folder: the Mac side was 9,044 files and 91.92 GB (confirmed independently), 9,043 files on the NAS passed size and checksum, one was missing (a screenshot whose name has U+202F before PM; copy and check handle such names in a local test, so the cause on the NAS is unknown). Finder showed 69.8 GB for the NAS folder; the author then confirmed through QuickConnect that the NAS size matched, so Finder's figure over SMB was misleading. Added: time left during the checksum phase, size totals on the result boxes, and the option behaviour above. Not previewed against the real NAS beyond the author's check.
+
 ### 1.1.4 (2026-12-04): check results screen
 
 The author asked for a clearer check report. It now has Local files / NAS files / Failed boxes that open file lists, with a reason for each failed file. While building it, a bug turned up: the main process merged the check result over its own `ok` flag, so any check with problems was shown as "The check could not run" and the problem list never appeared. Fixed (the result now carries `ran`). Tested with the engine tests and a browser preview with sample data; not yet seen against the real NAS.

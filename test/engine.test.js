@@ -174,9 +174,22 @@ const noop = () => {};
     assert.strictEqual(bad.localFiles.length, 3); assert.strictEqual(bad.nasFiles.length, 2, 'NAS count excludes the missing file');
     assert.strictEqual(bad.problems.length, 3); assert(bad.problems.every(x => x.reason && x.rel), 'every failure has a file and a reason');
     assert(bad.problems.find(x => x.rel === 'V/c.txt').reason.startsWith('Missing'));
+    assert.strictEqual(bad.localBytes, res.copiedFiles.reduce((a, f) => a + f.size, 0)); assert(bad.nasBytes > 0 && bad.nasBytes <= bad.localBytes + 100);
     const quick = await T.verify({ files: res.copiedFiles, destDir: dst, deep: false }, noop);
     assert(quick.mismatch.length === 0 && quick.missing.length === 1, 'quick check sees missing and wrong size, not same-size damage');
     log('empty folders created; verify catches missing, wrong size and same-size damage');
+  }
+
+  // ---- macOS screenshot names contain U+202F before AM/PM: copy and check must find them ----
+  {
+    const src = path.join(root, 'U'), dst = mk(root, 'dstU');
+    w(path.join(src, 'Screenshot 2026-05-26 at 6.05.07\u202fPM.png'), 'png bytes'); w(path.join(src, 'plain.txt'), 'x');
+    const opts = { mode: 'over', excludeJunk: true };
+    const p = await T.plan({ sources: [src], destDir: dst, opts });
+    const res = await T.run({ plan: p, decisions: [], destDir: dst, opts }, noop);
+    const v = await T.verify({ files: res.copiedFiles, destDir: dst, deep: true }, noop);
+    assert(v.ok && v.nasFiles.length === 2, 'file names with U+202F are copied and found by the check');
+    log('narrow no-break space in file names works');
   }
 
   console.log('ALL ENGINE TESTS PASSED');
