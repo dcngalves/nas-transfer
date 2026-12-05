@@ -225,20 +225,34 @@ async function startTransfer() {
 }
 function showVerify(v, only, r) {
   if (!v || !v.ran) return failed((v && v.error) || 'The check could not run.');
-  const probs = v.problems || [], local = v.localFiles || [], nas = v.nasFiles || [];
-  const good = !!v.ok, stopped = !!v.cancelled;
-  const title = good ? 'Check complete: all files are correct' : stopped ? 'Check stopped' : probs.length ? 'Check found problems' : 'Check incomplete';
-  let msg = good ? (only ? 'Every file you chose is on the NAS with the right size' + (v.deep ? ' and the same checksum.' : '.') : 'Everything you chose is on the NAS. Each file was checked' + (v.deep ? ' by size and checksum.' : ' by size.'))
+  // things the check itself cannot cover must never be hidden behind a green "all correct"
+  const extra = [];
+  if (r && r.failedFiles) r.failedFiles.forEach(x => extra.push(x));
+  if (plan) {
+    (plan.problems || []).forEach(x => extra.push({ rel: x.path, reason: 'Not checked: ' + x.error }));
+    if (plan.skippedLinks) extra.push({ rel: plan.skippedLinks + ' symbolic link' + (plan.skippedLinks === 1 ? '' : 's'), reason: 'Not copied and not checked: links are skipped' });
+  }
+  const probs = (v.problems || []).concat(extra), local = v.localFiles || [], nas = v.nasFiles || [];
+  const good = !!v.ok && !extra.length, stopped = !!v.cancelled;
+  const nothing = good && !local.length;
+  const notes = [];
+  if (!only && plan && plan.skippedExisting) notes.push(`${plan.skippedExisting} file${plan.skippedExisting === 1 ? '' : 's'} already on the NAS ${plan.skippedExisting === 1 ? 'was' : 'were'} left as ${plan.skippedExisting === 1 ? 'it is' : 'they are'} and not compared. Use "Only check" to compare them.`);
+  const ed = plan && plan.emptyDirs ? plan.emptyDirs.length : 0;
+  if (ed) notes.push(`${ed} empty folder${ed === 1 ? '' : 's'} ${ed === 1 ? 'is' : 'are'} created but not checked.`);
+  const title = nothing ? 'Nothing to check' : good ? (only ? 'Check complete: all files are correct' : 'Check complete: the copied files are correct') : stopped ? 'Check stopped' : probs.length ? 'Check found problems' : 'Check incomplete';
+  let msg = nothing ? 'There were no files to check.'
+    : good ? (only ? 'Every file you chose is on the NAS with the right size' + (v.deep ? ' and the same checksum.' : '.') : 'Everything that was copied is on the NAS. Each file was checked' + (v.deep ? ' by size and checksum.' : ' by size.'))
     : stopped ? 'The check was stopped before it finished, so these numbers are partial.'
     : v.error ? v.error
     : probs.length ? 'Press Failed to see which files have a problem and why. Run the copy again to fix missing or damaged files.' : (v.deepNote || 'The check could not finish.');
   if (r && r.copied != null) msg = `${r.copied} file${r.copied === 1 ? '' : 's'} copied. ` + msg;
   if (v.deepNote && !good && probs.length) msg += ' ' + v.deepNote;
+  if (notes.length) msg += ' ' + notes.join(' ');
   finishScreen(msg, [], !good);
   $('#fTitle').textContent = title;
   const unknownNas = !!v.error;
   const cards = [
-    { key: 'local', label: 'Local files', n: local.length, hint: fmtBytes(v.localBytes || 0) + ' on this Mac' },
+    { key: 'local', label: 'Local files', n: local.length, hint: fmtBytes(v.localBytes || 0) + (r ? ' copied and checked' : ' on this Mac') },
     { key: 'nas', label: 'NAS files', n: unknownNas ? '?' : nas.length, hint: unknownNas ? 'could not read the NAS' : fmtBytes(v.nasBytes || 0) + ' on the NAS' },
     { key: 'failed', label: 'Failed', n: probs.length, hint: probs.length ? 'press to see why' : 'none', bad: probs.length > 0 },
   ];

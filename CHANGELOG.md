@@ -3,6 +3,15 @@
 To release a new version: change `"version"` in `package.json`, add a section here, run `npm run package`.
 The number shows on the app's first page and in the app's Info window.
 
+## 1.1.7 - 2026-12-05
+The check screen can no longer say "all files are correct" when that is not true (findings from the fifth review round).
+- Files that failed to copy are listed under Failed with a reason; the screen is no longer green when any copy failed.
+- Unreadable files and skipped symbolic links are listed under Failed as "Not checked".
+- In Skip and Update modes the screen says how many existing files were left alone and not compared (use Only check for that). Empty folders are noted as created but not checked. A folder with no files shows "Nothing to check".
+- If the connection drops during the checksum step, the unfinished files are listed as "Checksum not compared" and are not counted as verified; the message names the right reason.
+- A killed ssh command no longer makes the remaining files look "missing".
+- Text from the QuickConnect check is decoded safely.
+
 ## 1.1.6 - 2026-12-05
 - Fixed: on big folders the check (and the comparison before a copy) could report one file as "missing" that was on the NAS. The NAS's answer arrives in pieces; a special character split between two pieces (for example the narrow space before AM/PM in macOS screenshot names) corrupted the name. Names are now read correctly. The same fix applies to the checksum list and the copy's progress log.
 

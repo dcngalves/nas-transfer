@@ -17,6 +17,10 @@ The fix was to stop using Finder and use `rsync` over SSH instead, which can res
 
 ## Log
 
+### 1.1.7 (2026-12-05): the check must not say "all correct" when it is not
+
+The tester's round 8 confirmed the 1.1.6 name fix (51 names incl. 40 with U+202F, output cut into 1 to 64 byte pieces: 1.1.5 lost up to 44, 1.1.6 lost none) and found that the result screen could still show a green "all correct": copy failures were ignored, unreadable files and skipped links were not shown, skipped existing files were implied to be compared, empty folders were never checked, a connection drop in a later checksum batch gave the wrong reason and counted unchecked files as passed, and a killed ssh made files look missing. All fixed as listed in CHANGELOG.md. Not click-tested in the real window; the dropped-connection case is covered by reading only, since the engine tests do not go through ssh. Empty folders are still not verified, only reported.
+
 ### 1.1.6 (2026-12-05): false "missing" file on big folders
 
 The author noticed that big checks always reported exactly one file missing, and the 1.1.5 check of a 9,044-file folder named a screenshot whose name has U+202F. Cause: the app joined the NAS's output chunk by chunk as separate strings, so a multi-byte character straddling a chunk boundary became garbage and the name no longer matched. Only large listings are long enough to cross a chunk boundary, hence "only big transfers". Fixed with UTF-8 stream decoding in the NAS stat, checksum and rsync-progress readers. Shown with a small script (old way breaks the name, new way keeps it); there is no automated test for it because the engine tests do not go through ssh. Consequence before the fix: a false "missing" in the check; in a copy, an existing file could look new (harmless with skip/newer modes, which never overwrite blindly). Not yet confirmed on the real NAS.
