@@ -1,7 +1,7 @@
 {
   "name": "nas-transfer",
   "productName": "NAS Transfer",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "description": "Move large files to a Synology NAS over SSH + rsync",
   "main": "main.js",
   "scripts": {

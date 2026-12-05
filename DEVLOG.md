@@ -17,6 +17,10 @@ The fix was to stop using Finder and use `rsync` over SSH instead, which can res
 
 ## Log
 
+### 1.1.6 (2026-12-05): false "missing" file on big folders
+
+The author noticed that big checks always reported exactly one file missing, and the 1.1.5 check of a 9,044-file folder named a screenshot whose name has U+202F. Cause: the app joined the NAS's output chunk by chunk as separate strings, so a multi-byte character straddling a chunk boundary became garbage and the name no longer matched. Only large listings are long enough to cross a chunk boundary, hence "only big transfers". Fixed with UTF-8 stream decoding in the NAS stat, checksum and rsync-progress readers. Shown with a small script (old way breaks the name, new way keeps it); there is no automated test for it because the engine tests do not go through ssh. Consequence before the fix: a false "missing" in the check; in a copy, an existing file could look new (harmless with skip/newer modes, which never overwrite blindly). Not yet confirmed on the real NAS.
+
 ### 1.1.5 (2026-12-05): time left, totals, tick behaviour
 
 The author checked a 91.9 GB folder: the Mac side was 9,044 files and 91.92 GB (confirmed independently), 9,043 files on the NAS passed size and checksum, one was missing (a screenshot whose name has U+202F before PM; copy and check handle such names in a local test, so the cause on the NAS is unknown). Finder showed 69.8 GB for the NAS folder; the author then confirmed through QuickConnect that the NAS size matched, so Finder's figure over SMB was misleading. Added: time left during the checksum phase, size totals on the result boxes, and the option behaviour above. Not previewed against the real NAS beyond the author's check.

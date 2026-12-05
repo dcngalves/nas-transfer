@@ -3,6 +3,9 @@
 To release a new version: change `"version"` in `package.json`, add a section here, run `npm run package`.
 The number shows on the app's first page and in the app's Info window.
 
+## 1.1.6 - 2026-12-05
+- Fixed: on big folders the check (and the comparison before a copy) could report one file as "missing" that was on the NAS. The NAS's answer arrives in pieces; a special character split between two pieces (for example the narrow space before AM/PM in macOS screenshot names) corrupted the name. Names are now read correctly. The same fix applies to the checksum list and the copy's progress log.
+
 ## 1.1.5 - 2026-12-05
 - The check shows "About X left" while it compares checksums.
 - The Local files and NAS files boxes show the total size of each side.
